@@ -4,19 +4,6 @@ require_once ("constants.php");
 class Database
 {
     private $conn;
-    // Šta je zapravo $conn?
-    // $conn je PDO objekat, odnosno konekcija ka bazi podataka.
-    // Konkretno:
-    // private ?PDO $conn = null;
-    // znači da $conn čuva objekat tipa PDO (PHP Data Objects) koji predstavlja vezu sa MySQL bazom.
-    // Čemu služi $conn?
-    // Služi da preko njega:
-    // šalješ SQL upite
-    // čitaš podatke iz baze
-    // ubacuješ podatke
-    // brišeš podatke
-    // ažuriraš podatke
-    // Bez $conn — nema komunikacije sa bazom.
 
     public function __construct($configFile = __DIR__ . "/../config.ini")
     {
@@ -88,7 +75,7 @@ class Database
         $sql = "SELECT * FROM " . TBL_USERS . " WHERE " . COL_USER_ID . " = :id";
         $st = $this->conn->prepare($sql);
         $st->execute([":id" => $userId]);
-        $data = $st->fetch(PDO::FETCH_ASSOC); //obican fetch jer vraca jedan red
+        $data = $st->fetch(PDO::FETCH_ASSOC); 
         if($data){
             return new User(
                 $data[COL_USER_ID],
@@ -105,7 +92,7 @@ class Database
     public function getAllUsers()
     {
         $sql = "SELECT * FROM " . TBL_USERS . " ORDER BY " . COL_USER_ID;
-        $result = $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC); //query kada nema parametre da pipera, fetchAll kada vraca niz
+        $result = $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
         $users = [];
         foreach ($result as $data){
             $users[] = new User($data[COL_USER_ID],
@@ -122,7 +109,7 @@ class Database
     public function deleteUser($userId)
     {
         $sql = "DELETE FROM " . TBL_USERS . " WHERE " . COL_USER_ID . " = :id";
-        return $this->conn->prepare($sql)->execute([":id" => $userId]); //prepare jer ima param :id
+        return $this->conn->prepare($sql)->execute([":id" => $userId]);
     }
 
     public function updateUserRole($userId, $role)
@@ -236,7 +223,7 @@ class Database
                 JOIN " . TBL_SHELTERS . " s ON d." . COL_DOG_SHELTER_ID . " = s." . COL_SHELTER_ID . "
                 WHERE d." . COL_DOG_ID . " = :id";
                 
-        $st = $this->conn->prepare($sql); //Koristiš prepare() jer: $dogId dolazi spolja (URL, forma) moraš da sprečiš SQL injection
+        $st = $this->conn->prepare($sql);
         $st->execute([":id" => $dogId]);
         $data = $st->fetch(PDO::FETCH_ASSOC);
         if ($data) {
@@ -406,19 +393,19 @@ class Database
         if (!$row) return false;
         $dogId = $row[COL_REQUEST_DOG_ID];
 
-        $this->conn->prepare( //request postaje apptoved
+        $this->conn->prepare(
             "UPDATE " . TBL_REQUESTS . "
              SET " . COL_REQUEST_STATUS . " = 'approved'
              WHERE " . COL_REQUEST_ID . " = :id"
         )->execute([":id" => $requestId]);
 
-        $this->conn->prepare( //pas postaje adopred
+        $this->conn->prepare(
             "UPDATE " . TBL_DOGS . "
              SET " . COL_DOG_STATUS . " = 'adopted'
              WHERE " . COL_DOG_ID . " = :did"
         )->execute([":did" => $dogId]);
 
-        $this->conn->prepare( //svi ostali zahtevi rejected
+        $this->conn->prepare(
             "UPDATE " . TBL_REQUESTS . "
              SET " . COL_REQUEST_STATUS . " = 'rejected'
              WHERE " . COL_REQUEST_DOG_ID . " = :did
